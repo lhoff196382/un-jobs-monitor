@@ -102,39 +102,33 @@ def _is_brazil(location: str) -> bool:
 # ---------------------------------------------------------------------------
 
 def fetch_reliefweb(_keywords: list) -> list[dict]:
-    print("  Verificando: ReliefWeb API (Brasil)")
-    url = "https://api.reliefweb.int/v1/jobs?appname=un-jobs-monitor"
-    payload = {
-        "filter": {
-            "operator": "AND",
-            "conditions": [{"field": "country.name", "value": "Brazil"}]
-        },
-        "fields": {"include": ["title", "url", "source.name", "city.name", "country.name"]},
-        "limit": 50,
-        "sort": ["date.created:desc"]
-    }
+    print("  Verificando: ReliefWeb (Brasil — scraping HTML)")
+    # API v1 desativada; v2 exige appname aprovado. Usamos scraping HTML da página pública.
+    url = "https://reliefweb.int/jobs?advanced-search=(C46)&list=1&sort=date:desc&per_page=50"
     try:
-        resp = requests.post(url, json=payload,
-                             headers={**HEADERS, "Content-Type": "application/json"},
-                             timeout=REQUEST_TIMEOUT)
+        resp = requests.get(url, headers=HEADERS, timeout=REQUEST_TIMEOUT)
         resp.raise_for_status()
-        data = resp.json()
+        soup = BeautifulSoup(resp.text, "lxml")
         jobs = []
-        for item in data.get("data", []):
-            fields = item.get("fields", {})
-            title = fields.get("title", "")
-            job_url = fields.get("url", "")
-            source_name = fields.get("source", [{}])[0].get("name", "ReliefWeb")
-            city = fields.get("city", [{}])[0].get("name", "") if fields.get("city") else ""
-            country = fields.get("country", [{}])[0].get("name", "Brazil") if fields.get("country") else "Brazil"
-            location = city if city else country
+        for article in soup.select("article.rw-river-article"):
+            title_tag = article.select_one("h3 a, h2 a, .rw-river-article__title a")
+            if not title_tag:
+                continue
+            title = title_tag.get_text(strip=True)
+            href = title_tag.get("href", "")
+            if not href.startswith("http"):
+                href = "https://reliefweb.int" + href
+            source_tag = article.select_one(".rw-entity-meta__tag-label--source, .rw-river-article__source")
+            source_name = source_tag.get_text(strip=True) if source_tag else "ReliefWeb"
+            loc_tag = article.select_one(".rw-entity-meta__tag-label--country, .rw-river-article__location")
+            location = loc_tag.get_text(strip=True) if loc_tag else "Brazil"
             if title:
-                jobs.append({"title": title, "url": job_url,
+                jobs.append({"title": title, "url": href,
                              "source": f"ReliefWeb / {source_name}", "location": location})
         print(f"    -> {len(jobs)} vaga(s) encontrada(s)")
         return jobs
     except Exception as e:
-        print(f"  [ERRO] ReliefWeb API: {e}")
+        print(f"  [ERRO] ReliefWeb: {e}")
         return []
 
 
