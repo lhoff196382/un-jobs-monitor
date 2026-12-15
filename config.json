@@ -65,10 +65,10 @@
     },
     {
       "name": "UNIDO",
-      "url": "https://www.unido.org/get-involved/work-unido/vacancies",
+      "url": "https://careers.unido.org/search/?createNewAlert=false&q=&optionsFacetsDD_country=&optionsFacetsDD_lang=&optionsFacetsDD_department=&optionsFacetsDD_location=&locationsearch=",
       "enabled": true,
       "manual": true,
-      "notes": "UNIDO — bloqueia scraping (403). Vagas no Brasil raras; verificar manualmente.",
+      "notes": "UNIDO Careers — link manual no e-mail; filtrar Brazil manualmente.",
       "keywords": []
     },
     {
