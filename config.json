@@ -80,6 +80,14 @@
       "keywords": []
     },
     {
+      "name": "UNV",
+      "url": "https://app.unv.org/opportunities",
+      "enabled": true,
+      "manual": true,
+      "notes": "UN Volunteers — portal oficial de oportunidades, JavaScript — link manual no e-mail; filtrar Brazil manualmente",
+      "keywords": []
+    },
+    {
       "name": "DT GLOBAL",
       "url": "https://www.dt-global.com/careers",
       "enabled": true,
