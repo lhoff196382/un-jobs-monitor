@@ -922,12 +922,16 @@ def send_email(subject: str, html_body: str, cfg: dict) -> None:
     retry_waits = [15, 30, 60]
     for attempt in range(1, len(retry_waits) + 2):
         server = None
+        step = "conexão"
         try:
             server = smtplib.SMTP(smtp_host, smtp_port, timeout=30)
             server.ehlo()
+            step = "STARTTLS"
             server.starttls()
             server.ehlo()
+            step = "login"
             server.login(smtp_user, smtp_pass)
+            step = "envio da mensagem"
             server.sendmail(smtp_user, to_addr, msg.as_string())
             print(f"[OK] E-mail enviado para {to_addr} (tentativa {attempt})")
             return
@@ -937,7 +941,7 @@ def send_email(subject: str, html_body: str, cfg: dict) -> None:
             raise
         except (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError,
                 ConnectionError, TimeoutError) as e:
-            print(f"[AVISO] Tentativa {attempt} de envio falhou: {type(e).__name__}: {e}")
+            print(f"[AVISO] Tentativa {attempt} falhou na etapa '{step}': {type(e).__name__}: {e}")
             if attempt > len(retry_waits):
                 raise
             time.sleep(retry_waits[attempt - 1])
