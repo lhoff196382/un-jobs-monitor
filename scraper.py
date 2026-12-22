@@ -918,31 +918,35 @@ def send_email(subject: str, html_body: str, cfg: dict) -> None:
     msg["To"]      = to_addr
     msg.attach(MIMEText(html_body, "html", "utf-8"))
 
-    try:
-        server = smtplib.SMTP(smtp_host, smtp_port, timeout=30)
-    except Exception as e:
-        print(f"[ERRO] Não foi possível conectar ao servidor SMTP {smtp_host}:{smtp_port} — {e}")
-        raise
-
-    try:
-        server.ehlo()
-        server.starttls()
-        server.ehlo()
-        server.login(smtp_user, smtp_pass)
-        server.sendmail(smtp_user, to_addr, msg.as_string())
-        print(f"[OK] E-mail enviado para {to_addr}")
-    except smtplib.SMTPAuthenticationError as e:
-        print(f"[ERRO] Autenticação falhou ({e}) — verifique SMTP_USER e SMTP_PASS.")
-        print("       Para Gmail use uma Senha de App em: myaccount.google.com/apppasswords")
-        raise
-    except Exception as e:
-        print(f"[ERRO] Falha durante envio SMTP: {type(e).__name__}: {e}")
-        raise
-    finally:
+    # O Gmail às vezes derruba a conexão; só falhas de conexão são repetidas
+    retry_waits = [15, 30, 60]
+    for attempt in range(1, len(retry_waits) + 2):
+        server = None
         try:
-            server.quit()
-        except Exception:
-            pass
+            server = smtplib.SMTP(smtp_host, smtp_port, timeout=30)
+            server.ehlo()
+            server.starttls()
+            server.ehlo()
+            server.login(smtp_user, smtp_pass)
+            server.sendmail(smtp_user, to_addr, msg.as_string())
+            print(f"[OK] E-mail enviado para {to_addr} (tentativa {attempt})")
+            return
+        except smtplib.SMTPAuthenticationError as e:
+            print(f"[ERRO] Autenticação falhou ({e}) — verifique SMTP_USER e SMTP_PASS.")
+            print("       Para Gmail use uma Senha de App em: myaccount.google.com/apppasswords")
+            raise
+        except (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError,
+                ConnectionError, TimeoutError) as e:
+            print(f"[AVISO] Tentativa {attempt} de envio falhou: {type(e).__name__}: {e}")
+            if attempt > len(retry_waits):
+                raise
+            time.sleep(retry_waits[attempt - 1])
+        finally:
+            if server is not None:
+                try:
+                    server.quit()
+                except Exception:
+                    pass
 
 
 # ---------------------------------------------------------------------------
